@@ -4,7 +4,7 @@ An interactive, single-file color picker exploring three color systems side by s
 
 "Iro" (色) is simply Japanese for "color." No build step, no dependencies to install — it's one HTML file with everything inlined.
 
-## [Live Demo](#) — replace this link with your GitHub Pages URL once deployed
+## [Live Demo](https://arya-mahatma.github.io/iro-color-picker)
 
 ## What's inside
 
