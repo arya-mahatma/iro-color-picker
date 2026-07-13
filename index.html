@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>色 — Iro Color Picker: Three Ways to Pick a Color</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #E9E3D5;
+    --paper-deep: #DED6C3;
+    --ink: #201F1B;
+    --ink-soft: #625C4E;
+    --indigo: #2C4370;
+    --shu: #C1401F;
+    --line: #C7BEA9;
+    --card: #F3EFE4;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--paper);
+    background-image:
+      radial-gradient(ellipse at top left, rgba(255,255,255,0.35), transparent 55%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, rgba(0,0,0,0.015) 1px, transparent 1px, transparent 3px);
+    color: var(--ink);
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    min-height: 100vh;
+    padding: 32px 20px 80px;
+  }
+  .wrap{max-width: 1180px; margin: 0 auto;}
+
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:24px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 18px; margin-bottom: 22px;
+    flex-wrap: wrap;
+  }
+  .title-block{display:flex; align-items:center; gap:16px;}
+  .jp-title{
+    font-family:'Shippori Mincho', serif; font-weight:700;
+    font-size: 30px; letter-spacing: 0.08em; writing-mode: vertical-rl;
+    line-height:1; color: var(--indigo); align-self:stretch; display:flex; align-items:center; justify-content:center;
+  }
+  h1{
+    font-family:'Shippori Mincho', serif; font-weight:700;
+    font-size: 30px; margin: 0 0 6px; line-height:1.15;
+  }
+  .sub{color: var(--ink-soft); font-size: 13.5px; max-width: 520px; line-height:1.5;}
+  .credit{font-size: 11.5px; color: var(--ink-soft); text-align:right; line-height:1.6; flex-shrink:0; max-width: 260px;}
+  .credit a{color:var(--indigo);}
+
+  nav.tabs{display:flex; gap:2px; margin-bottom: 20px;}
+  nav.tabs button{
+    font-family:'Zen Kaku Gothic New', sans-serif; font-weight:700; font-size:13px;
+    letter-spacing: 0.04em;
+    padding: 10px 18px; border: 1px solid var(--ink); background: var(--paper);
+    cursor:pointer; color: var(--ink); border-bottom: none;
+    position:relative; top:1px;
+  }
+  nav.tabs button.active{ background: var(--card); border-bottom: 1px solid var(--card); }
+
+  .panel{ display:none; border-top: 1px solid var(--ink); padding-top: 22px;}
+  .panel.active{display:block;}
+
+  /* ---- Hue x Tone tool ---- */
+  .layout{display:grid; grid-template-columns: 260px 1fr; gap: 26px; align-items:start;}
+  @media (max-width: 860px){ .layout{grid-template-columns: 1fr;} }
+
+  .preview-card{
+    background: var(--card); border: 1px solid var(--ink); padding: 16px;
+    position: sticky; top: 20px;
+  }
+  .swatch-big{
+    width:100%; aspect-ratio: 1/1; border: 1px solid var(--ink);
+    margin-bottom: 14px; transition: background 0.15s ease;
+  }
+  .code-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2px;}
+  .pccs-code{font-family:'Shippori Mincho', serif; font-weight:700; font-size:22px; color:var(--indigo);}
+  .hex{
+    font-family: monospace; font-size: 13px; color: var(--ink-soft);
+    cursor:pointer; border-bottom: 1px dashed var(--ink-soft);
+  }
+  .hex:hover{color:var(--shu); border-color:var(--shu);}
+  .tone-name{font-size:16px; font-weight:700; margin-top:10px;}
+  .tone-name .jp{font-family:'Shippori Mincho', serif; color:var(--ink-soft); font-weight:500; font-size:13px; margin-left:6px;}
+  .hue-name{font-size:12.5px; color:var(--ink-soft); margin-top:2px;}
+  .desc{font-size:12.5px; line-height:1.55; color:var(--ink-soft); margin-top:10px; border-top:1px dashed var(--line); padding-top:10px;}
+  .copied{font-size:11px; color:var(--shu); height:14px; margin-top:4px;}
+
+  .grid-scroll{overflow-x:auto; padding-bottom:6px;}
+  .tone-grid{display:grid; grid-template-columns: 108px repeat(24, 22px); gap:2px; align-items:center; width: max-content;}
+  .tone-label{
+    font-size: 11px; padding-right:8px; text-align:right; color: var(--ink-soft);
+    display:flex; flex-direction:column; align-items:flex-end; line-height:1.15;
+  }
+  .tone-label b{font-size:12.5px; color:var(--ink); font-weight:700;}
+  .hue-header{width:22px; height:34px; writing-mode:vertical-rl; font-size:9px; color:var(--ink-soft); display:flex; align-items:center; justify-content:center;}
+  .swatch{
+    width:22px; height:22px; cursor:pointer; border:1px solid rgba(0,0,0,0.15);
+    transition: transform 0.08s ease;
+  }
+  .swatch:hover{ transform: scale(1.35); z-index:5; position:relative; border-color: var(--ink);}
+  .swatch.selected{ outline: 2px solid var(--shu); outline-offset:1px; z-index:6; position:relative;}
+
+  .achromatic-row{margin-top:14px; display:flex; align-items:center; gap:2px;}
+  .achromatic-row .tone-label{width:108px;}
+
+  .hex-input-row{display:flex; gap:6px; margin:12px 0; border-top:1px dashed var(--line); padding-top:12px;}
+  .hex-input{
+    flex:1; min-width:0; font-family:monospace; font-size:13px; padding:7px 9px;
+    border:1px solid var(--ink); background:var(--paper); color:var(--ink);
+  }
+  .hex-input:focus{outline:2px solid var(--indigo); outline-offset:0;}
+  .apply-btn{
+    font-family:'Zen Kaku Gothic New', sans-serif; font-weight:700; font-size:12px;
+    padding:7px 14px; background:var(--ink); color:var(--paper); border:1px solid var(--ink); cursor:pointer;
+  }
+  .apply-btn:hover{background:var(--indigo); border-color:var(--indigo);}
+  .input-error{font-size:11px; color:var(--shu); margin-top:-8px; margin-bottom:8px; min-height:14px;}
+
+  .palette-card{background: var(--card); border:1px solid var(--ink); padding:18px; margin-top:22px;}
+  .palette-card h3{font-family:'Shippori Mincho', serif; font-size:18px; margin:0 0 6px;}
+  .palette-controls{display:flex; gap:24px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px;}
+  .control-group{display:flex; flex-direction:column; gap:6px;}
+  .control-label{font-size:11px; font-weight:700; letter-spacing:0.04em; color:var(--ink-soft); text-transform:uppercase;}
+  .pill-row{display:flex; gap:0;}
+  .pill{
+    font-family:'Zen Kaku Gothic New', sans-serif; font-size:12.5px; font-weight:700;
+    padding:8px 14px; border:1px solid var(--ink); background:var(--paper); cursor:pointer;
+    margin-left:-1px;
+  }
+  .pill.active{background:var(--ink); color:var(--paper);}
+  .generate-btn{
+    font-family:'Zen Kaku Gothic New', sans-serif; font-weight:700; font-size:13px;
+    padding:10px 20px; background:var(--shu); color:var(--paper); border:1px solid var(--ink); cursor:pointer;
+  }
+  .generate-btn:hover{opacity:0.88;}
+  .palette-output{display:flex; gap:10px; flex-wrap:wrap;}
+  .palette-swatch{display:flex; flex-direction:column; align-items:center; gap:4px; width:96px;}
+  .palette-swatch .sw{width:100%; aspect-ratio:1/1; border:1px solid var(--ink); cursor:pointer;}
+  .palette-swatch .sw:hover{outline:2px solid var(--shu); outline-offset:1px;}
+  .palette-swatch .lbl{font-size:10px; font-weight:700; color:var(--ink-soft); text-align:center;}
+  .palette-swatch .cd{font-family:monospace; font-size:10.5px; cursor:pointer; border-bottom:1px dashed var(--ink-soft); color:var(--ink-soft);}
+  .palette-swatch .cd:hover{color:var(--shu); border-color:var(--shu);}
+  .gray-swatch{width:34px; height:22px; cursor:pointer; border:1px solid rgba(0,0,0,0.15);}
+  .gray-swatch.selected{outline:2px solid var(--shu); outline-offset:1px;}
+
+  /* ---- Image scale tool ---- */
+  .scale-wrap{display:grid; grid-template-columns: 1fr 300px; gap: 26px;}
+  @media (max-width: 860px){ .scale-wrap{grid-template-columns:1fr;} }
+  .pad{
+    position:relative; width:100%; aspect-ratio: 4/3; border:1px solid var(--ink);
+    background:
+      linear-gradient(to bottom, rgba(255,255,255,0.65), rgba(90,86,96,0.28)),
+      linear-gradient(to right, #f0b48e, #fbf2e6 50%, #dbe6ea 50%, #a9c3d4);
+    cursor: crosshair; touch-action: none; user-select: none;
+  }
+  .pad-marker{
+    position:absolute; width:18px; height:18px; border-radius:50%;
+    border: 2px solid var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,0.85);
+    transform: translate(-50%,-50%); pointer-events:none; z-index: 4;
+  }
+  .axis-label{position:absolute; font-size:11px; font-weight:700; color: var(--ink); letter-spacing:0.05em;}
+  .word{
+    position:absolute; transform: translate(-50%,-50%); font-size: 12px; padding: 4px 9px;
+    background: rgba(255,255,255,0.75); border: 1px solid var(--ink); cursor:pointer;
+    white-space:nowrap; font-weight:500;
+  }
+  .word:hover, .word.active{ background: var(--ink); color: var(--paper); border-color: var(--ink);}
+  .scale-result{background: var(--card); border:1px solid var(--ink); padding:16px;}
+  .scale-result h3{font-family:'Shippori Mincho', serif; margin:0 0 10px; font-size:18px;}
+  .mini-swatches{display:flex; gap:8px; margin-bottom:10px;}
+  .mini-swatch-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;}
+  .mini-swatch{width:100%; aspect-ratio:1/1; border:1px solid var(--ink); cursor:pointer;}
+  .mini-swatch:hover{outline:2px solid var(--shu); outline-offset:1px;}
+  .mini-label{font-size:10.5px; font-weight:700; color: var(--ink-soft); letter-spacing:0.03em;}
+  .mini-hex{font-family: monospace; font-size:10.5px; color: var(--ink-soft); cursor:pointer; border-bottom:1px dashed var(--ink-soft);}
+  .mini-hex:hover{color:var(--shu); border-color:var(--shu);}
+  .scale-desc{font-size:12.5px; line-height:1.55; color:var(--ink-soft);}
+
+  /* ---- Munsell tool ---- */
+  .munsell-layout{display:grid; grid-template-columns: 240px 1fr 260px; gap:24px; align-items:start;}
+  @media (max-width: 900px){ .munsell-layout{grid-template-columns: 1fr;} }
+  .sphere-card{background:var(--card); border:1px solid var(--ink); padding:12px; display:flex; justify-content:center;}
+  .sphere-svg{width:100%; max-width:260px;}
+  .sliders-card{background:var(--card); border:1px solid var(--ink); padding:20px; display:flex; flex-direction:column; gap:22px; justify-content:center;}
+  .slider-row label{font-size:13px; font-weight:700; display:flex; align-items:baseline; gap:8px; margin-bottom:8px;}
+  .slider-val{color:var(--indigo); font-family:'Shippori Mincho', serif; font-size:15px;}
+  .axis-note{font-weight:400; color:var(--ink-soft); font-size:11px; margin-left:auto;}
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none; width:100%; height:2px;
+    background: var(--ink); outline:none; cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background: var(--shu); border: 2px solid var(--ink); cursor:pointer; margin-top:-7px;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%; background: var(--shu); border: 2px solid var(--ink); cursor:pointer;
+  }
+
+  .hue-wheel-wrap{display:flex; justify-content:center; margin-bottom:10px;}
+  .hue-wheel{
+    position:relative; width:150px; height:150px; border-radius:50%;
+    border: 2px solid var(--ink); cursor:pointer; touch-action:none;
+    background: conic-gradient(from 90deg,
+      hsl(0,90%,50%), hsl(60,90%,50%), hsl(120,90%,50%),
+      hsl(180,90%,50%), hsl(240,90%,50%), hsl(300,90%,50%), hsl(360,90%,50%));
+    box-shadow: inset 0 0 0 26px var(--card);
+  }
+  .hue-wheel-marker{
+    position:absolute; width:16px; height:16px; border-radius:50%;
+    background: var(--paper); border:2px solid var(--ink); box-shadow: 0 0 0 2px var(--shu);
+    transform: translate(-50%,-50%); pointer-events:none; left:75px; top:13px;
+  }
+
+  footer{margin-top:40px; font-size:11.5px; color:var(--ink-soft); border-top:1px solid var(--line); padding-top:14px;}
+
+  /* Mobile: the preview card's sticky positioning is great in the 2-column desktop
+     layout (it floats beside the grid), but once .layout collapses to a single
+     column on narrow screens, the card is tall enough that sticking it to the top
+     completely covers the swatch grid as you scroll — so disable sticky here. */
+  @media (max-width: 860px){
+    .preview-card{ position: static !important; top: auto !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <div class="jp-title">色</div>
+      <div>
+        <h1>Iro Color Picker</h1>
+        <div class="sub">Three ways to pick a color — <b>PCCS</b>'s 24 hues × 12 named tones, <b>Kobayashi</b>'s warm↔cool / hard↔soft Image Scale, and the <b>Munsell</b> Hue/Value/Chroma space both grew from. Same color, three different ways of describing and choosing it.</div>
+      </div>
+    </div>
+    <div class="credit">Concept from Color Nerd's<br><a href="https://www.youtube.com/live/IkMsZ5YFEyo" target="_blank">"What Japan Did With Munsell That the West Didn't"</a></div>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="hueTone">Hue × Tone Grid</button>
+    <button data-tab="imageScale">Image Scale (Kobayashi-style)</button>
+    <button data-tab="munsell">Munsell System</button>
+  </nav>
+
+  <!-- ===================== HUE x TONE PANEL ===================== -->
+  <section class="panel active" id="hueTone">
+    <div class="sub" style="margin-bottom:16px;">PCCS was adopted as Japan's official national color standard in 1958. Every one of its 24 hue planes is drawn as the same schematic tone shape by design — real chroma peaks at wildly different lightness levels per hue (yellow peaks high, purple peaks low), but PCCS deliberately flattens that so the 12 tones stay a consistent, teachable vocabulary across every hue.</div>
+    <div class="layout">
+      <div class="preview-card">
+        <div class="swatch-big" id="bigSwatch"></div>
+        <div class="code-row">
+          <span class="pccs-code" id="pccsCode">v-01</span>
+        </div>
+        <div class="hex" id="hexCode" title="Click to copy">#FF0000</div>
+        <div class="copied" id="copiedMsg"></div>
+        <div class="tone-name" id="toneName">Vivid <span class="jp" id="toneNameJp">ビビッド</span></div>
+        <div class="hue-name" id="hueName">Hue 1 · Red</div>
+        <div class="desc" id="toneDesc">Maximum saturation — vibrant, clear, unmistakable.</div>
+        <div class="hex-input-row">
+          <input type="text" class="hex-input" id="hueToneHexInput" placeholder="#RRGGBB" maxlength="7">
+          <button class="apply-btn" id="hueToneHexApply">Find</button>
+        </div>
+        <div class="input-error" id="hueToneHexError"></div>
+      </div>
+
+      <div class="grid-scroll">
+        <div class="tone-grid" id="toneGrid"></div>
+        <div class="achromatic-row" id="achromaticRow"></div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <h3>Generate a Palette</h3>
+      <div class="sub" style="margin-bottom:14px;">PCCS's own generative method: pick how tones should relate, pick how hues should relate, build outward from your selected color above.</div>
+      <div class="palette-controls">
+        <div class="control-group">
+          <span class="control-label">Tone Relationship</span>
+          <div class="pill-row" id="toneRelRow">
+            <button class="pill active" data-val="similar">Similar</button>
+            <button class="pill" data-val="contrasting">Contrasting</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="control-label">Hue Relationship</span>
+          <div class="pill-row" id="hueRelRow">
+            <button class="pill active" data-val="similar">Similar</button>
+            <button class="pill" data-val="contrasting">Contrasting</button>
+            <button class="pill" data-val="complementary">Complementary</button>
+          </div>
+        </div>
+        <button class="generate-btn" id="generateBtn">Generate →</button>
+      </div>
+      <div class="palette-output" id="paletteOutput"></div>
+    </div>
+  </section>
+
+  <!-- ===================== IMAGE SCALE PANEL ===================== -->
+  <section class="panel" id="imageScale">
+    <div class="sub" style="margin-bottom:16px;">A simplified take on Shigenobu Kobayashi's Color Image Scale, developed in 1966 at Japan's Nippon Color & Design Research Institute — working independently from PCCS, Kobayashi started from Munsell's hues too, but dropped lightness and chroma entirely in favor of two purely psychological axes: warm↔cool and hard↔soft. Click or drag anywhere on the pad to place a color by feeling, or click a word for a curated preset.</div>
+    <div class="scale-wrap">
+      <div class="pad" id="pad">
+        <div class="axis-label" style="top:8px; left:50%; transform:translateX(-50%);">CLEAR / HARD</div>
+        <div class="axis-label" style="bottom:8px; left:50%; transform:translateX(-50%);">SOFT / QUIET</div>
+        <div class="axis-label" style="left:8px; top:50%; transform:translateY(-50%);">WARM</div>
+        <div class="axis-label" style="right:8px; top:50%; transform:translateY(-50%);">COOL</div>
+        <div class="pad-marker" id="padMarker"></div>
+      </div>
+      <div class="scale-result">
+        <div class="swatch-big" id="scaleSwatch" style="aspect-ratio:auto; height:74px; margin-bottom:12px;"></div>
+        <div class="hex" id="scaleHex" title="Click to copy">#FF0000</div>
+        <div class="copied" id="scaleCopied"></div>
+        <h3 id="wordTitle" style="margin-top:12px;">Pretty</h3>
+        <div class="mini-swatches" id="miniSwatches"></div>
+        <div class="scale-desc" id="wordDesc">Light, high-key tones with a warm-leaning hue — soft and approachable.</div>
+        <div class="hex-input-row">
+          <input type="text" class="hex-input" id="scaleHexInput" placeholder="#RRGGBB" maxlength="7">
+          <button class="apply-btn" id="scaleHexApply">Find</button>
+        </div>
+        <div class="input-error" id="scaleHexError"></div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <h3>Generate a Palette</h3>
+      <div class="sub" style="margin-bottom:14px;">Kobayashi's real trick: the same "feel" — the position on this pad — can be expressed across totally different hues. Keep the mood fixed, spin the hue wheel around it.</div>
+      <div class="palette-controls">
+        <div class="control-group">
+          <span class="control-label">Palette Size</span>
+          <div class="pill-row" id="scaleSizeRow">
+            <button class="pill" data-val="3">3</button>
+            <button class="pill active" data-val="5">5</button>
+            <button class="pill" data-val="7">7</button>
+          </div>
+        </div>
+        <button class="generate-btn" id="scaleGenerateBtn">Generate →</button>
+      </div>
+      <div class="palette-output" id="scalePaletteOutput"></div>
+    </div>
+  </section>
+
+  <!-- ===================== MUNSELL PANEL ===================== -->
+  <section class="panel" id="munsell">
+    <div class="sub" style="margin-bottom:16px;">Albert Munsell's 1905 system — the American root both PCCS and Kobayashi grew from. Every color sits in a 3D space of three independent axes: <b>Hue</b> (color family, around the wheel), <b>Value</b> (lightness, black to white on the vertical pole), and <b>Chroma</b> (purity, radiating outward from the neutral core). Move the sliders to place a color in that space.</div>
+
+    <div class="munsell-layout">
+      <div class="sphere-card">
+        <svg viewBox="0 0 260 260" class="sphere-svg">
+          <defs>
+            <radialGradient id="sphereShade" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+              <stop offset="60%" stop-color="#ffffff" stop-opacity="0.15"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+            </radialGradient>
+          </defs>
+          <line x1="130" y1="18" x2="130" y2="242" stroke="var(--ink-soft)" stroke-width="1.2"/>
+          <ellipse cx="130" cy="130" rx="108" ry="34" fill="none" stroke="var(--ink-soft)" stroke-width="1" stroke-dasharray="3 4"/>
+          <line x1="22" y1="130" x2="238" y2="140" stroke="var(--ink-soft)" stroke-width="1.2"/>
+          <circle id="munsellSphere" cx="130" cy="130" r="70" fill="#888"/>
+          <circle cx="130" cy="130" r="70" fill="url(#sphereShade)"/>
+          <circle cx="130" cy="130" r="70" fill="none" stroke="var(--ink)" stroke-width="1.4"/>
+          <text x="130" y="12" text-anchor="middle" font-size="11" fill="var(--ink)" font-weight="700">VALUE</text>
+          <text x="130" y="256" text-anchor="middle" font-size="10" fill="var(--ink-soft)">0 · black</text>
+          <text x="130" y="24" text-anchor="middle" font-size="10" fill="var(--ink-soft)">10 · white</text>
+          <text x="14" y="134" text-anchor="middle" font-size="11" fill="var(--ink)" font-weight="700">HUE</text>
+          <text x="248" y="144" text-anchor="middle" font-size="11" fill="var(--ink)" font-weight="700">CHROMA</text>
+        </svg>
+      </div>
+
+      <div class="sliders-card">
+        <div class="slider-row">
+          <label>Hue <span class="slider-val" id="hueValLabel">5R</span> <span class="axis-note">click or drag the ring</span></label>
+          <div class="hue-wheel-wrap">
+            <div class="hue-wheel" id="hueWheel">
+              <div class="hue-wheel-marker" id="hueWheelMarker"></div>
+            </div>
+          </div>
+          <input type="range" id="hueSlider" min="0" max="39" step="1" value="1">
+        </div>
+        <div class="slider-row">
+          <label>Value <span class="slider-val" id="valValLabel">5</span> <span class="axis-note">0 black — 10 white</span></label>
+          <input type="range" id="valueSlider" min="0" max="10" step="0.5" value="5">
+        </div>
+        <div class="slider-row">
+          <label>Chroma <span class="slider-val" id="chromaValLabel">14</span> <span class="axis-note">0 neutral — higher = purer</span></label>
+          <input type="range" id="chromaSlider" min="0" max="16" step="1" value="14">
+        </div>
+      </div>
+
+      <div class="preview-card">
+        <div class="swatch-big" id="munsellSwatch"></div>
+        <div class="code-row">
+          <span class="pccs-code" id="munsellCode">5R 5/14</span>
+        </div>
+        <div class="hex" id="munsellHex" title="Click to copy">#FF0000</div>
+        <div class="copied" id="munsellCopied"></div>
+        <div class="desc" id="munsellDesc" style="margin-top:14px; border-top:none; padding-top:0;">Munsell notation reads Hue, then Value over Chroma — this is a fully saturated, mid-lightness red.</div>
+        <div class="hex-input-row">
+          <input type="text" class="hex-input" id="munsellHexInput" placeholder="#RRGGBB" maxlength="7">
+          <button class="apply-btn" id="munsellHexApply">Find</button>
+        </div>
+        <div class="input-error" id="munsellHexError"></div>
+      </div>
+    </div>
+
+    <div class="palette-card">
+      <h3>Generate a Palette</h3>
+      <div class="sub" style="margin-bottom:14px;">Classic color-wheel harmonies, computed directly on Munsell's 40-step hue circle from whatever Hue/Value/Chroma is currently set on the sliders.</div>
+      <div class="palette-controls">
+        <div class="control-group">
+          <span class="control-label">Harmony</span>
+          <div class="pill-row" id="munsellHarmonyRow">
+            <button class="pill active" data-val="analogous">Analogous</button>
+            <button class="pill" data-val="complementary">Complementary</button>
+            <button class="pill" data-val="triadic">Triadic</button>
+            <button class="pill" data-val="monochrome">Monochrome</button>
+          </div>
+        </div>
+        <button class="generate-btn" id="munsellGenerateBtn">Generate →</button>
+      </div>
+      <div class="palette-output" id="munsellPaletteOutput"></div>
+    </div>
+  </section>
+
+  <footer>
+    Hue positions and tone values here are a practical approximation for on-screen use, not official Munsell/PCCS colorimetric notation. PCCS tone names, abbreviations, and structure via the Japan Color Research Institute (1964).
+  </footer>
+</div>
+
+<script>
+// ---------- Tabs ----------
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- PCCS Tone definitions (12 tones, ordered light -> dark) ----------
+const TONES = [
+  {id:'p',   en:'Pale',           jp:'ペール',           s:32, l:87, desc:'Powdery and soft — the tone of innocence and quiet air.'},
+  {id:'ltg', en:'Light Grayish',  jp:'ライトグレイッシュ', s:16, l:78, desc:'Muted and hazy, like morning mist settled over a hue.'},
+  {id:'lt',  en:'Light',          jp:'ライト',            s:52, l:78, desc:'Fresh and clear, youthful without being loud.'},
+  {id:'b',   en:'Bright',         jp:'ブライト',          s:78, l:63, desc:'Cheerful and lively, full of open energy.'},
+  {id:'sf',  en:'Soft',           jp:'ソフト',            s:40, l:62, desc:'Gentle and rounded — easy to sit with.'},
+  {id:'g',   en:'Grayish',        jp:'グレイッシュ',      s:16, l:55, desc:'Reserved and elegant, color kept to a whisper.'},
+  {id:'d',   en:'Dull',           jp:'ダル',              s:36, l:46, desc:'Earthy and settled — a quietly mature tone.'},
+  {id:'s',   en:'Strong',         jp:'ストロング',        s:82, l:46, desc:'Assertive and dynamic — color under pressure.'},
+  {id:'v',   en:'Vivid',          jp:'ビビッド',          s:94, l:50, desc:'Maximum saturation — vibrant, clear, unmistakable.'},
+  {id:'dp',  en:'Deep',           jp:'ディープ',          s:88, l:32, desc:'Rich and concentrated — color with real weight.'},
+  {id:'dkg', en:'Dark Grayish',   jp:'ダークグレイッシュ', s:20, l:30, desc:'Shadowed and sober, close to ink.'},
+  {id:'dk',  en:'Dark',           jp:'ダーク',            s:52, l:24, desc:'Heavy and grounded — authority in low light.'}
+];
+
+// ---------- 24 hues ----------
+const FAMILIES = ['Red','Orange','Yellow','Chartreuse','Green','Spring Green','Cyan','Azure','Blue','Violet','Magenta','Rose'];
+const HUES = [];
+for(let i=0;i<24;i++){
+  const angle = i*15;
+  const famIdx = Math.floor(i/2);
+  const label = (i%2===0) ? FAMILIES[famIdx] : (FAMILIES[famIdx] + ' \u2192 ' + FAMILIES[(famIdx+1)%12]);
+  HUES.push({num:i+1, angle, label});
+}
+
+// ---------- Grays ----------
+const GRAYS = [
+  {name:'White',   l:97},
+  {name:'Gy-8.5',  l:85},
+  {name:'Gy-6.5',  l:68},
+  {name:'Gy-5',    l:50},
+  {name:'Gy-3.5',  l:33},
+  {name:'Gy-2',    l:16},
+  {name:'Black',   l:5}
+];
+
+function hsl(h,s,l){ return `hsl(${h} ${s}% ${l}%)`; }
+function hslToHex(h,s,l){
+  s/=100; l/=100;
+  const k = n => (n + h/30) % 12;
+  const a = s * Math.min(l, 1-l);
+  const f = n => l - a*Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)));
+  const toHex = x => Math.round(255*x).toString(16).padStart(2,'0');
+  return '#' + toHex(f(0)) + toHex(f(8)) + toHex(f(4));
+}
+function copyHex(el, hex){
+  navigator.clipboard.writeText(hex).then(()=>{
+    const original = el.textContent;
+    el.textContent = 'copied!';
+    setTimeout(()=> el.textContent = original, 900);
+  });
+}
+
+// Normalizes user input like "f60", "#F60", "ff6600" into "#FF6600", or returns null if invalid.
+function normalizeHex(input){
+  if(!input) return null;
+  let h = input.trim().replace(/^#/, '');
+  if(/^[0-9a-fA-F]{3}$/.test(h)){
+    h = h.split('').map(c=>c+c).join('');
+  }
+  if(!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  return '#' + h.toUpperCase();
+}
+function hexToRgb(hex){
+  const h = hex.replace('#','');
+  return {
+    r: parseInt(h.substring(0,2),16),
+    g: parseInt(h.substring(2,4),16),
+    b: parseInt(h.substring(4,6),16)
+  };
+}
+function hexToHslObj(hex){
+  let {r,g,b} = hexToRgb(hex);
+  r/=255; g/=255; b/=255;
+  const max = Math.max(r,g,b), min = Math.min(r,g,b);
+  let h, s, l = (max+min)/2;
+  if(max===min){ h=0; s=0; }
+  else{
+    const d = max-min;
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h = (g-b)/d + (g<b?6:0); break;
+      case g: h = (b-r)/d + 2; break;
+      default: h = (r-g)/d + 4;
+    }
+    h*=60;
+  }
+  return { h, s: s*100, l: l*100 };
+}
+function rgbDistSq(hexA, hexB){
+  const a = hexToRgb(hexA), b = hexToRgb(hexB);
+  return (a.r-b.r)**2 + (a.g-b.g)**2 + (a.b-b.b)**2;
+}
+function wireHexInput(inputId, btnId, errId, handler){
+  const input = document.getElementById(inputId);
+  const btn = document.getElementById(btnId);
+  const errEl = document.getElementById(errId);
+  function run(){
+    const hex = normalizeHex(input.value);
+    if(!hex){
+      errEl.textContent = 'Enter a valid hex code, like #FF6600';
+      return;
+    }
+    errEl.textContent = '';
+    handler(hex);
+  }
+  btn.addEventListener('click', run);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') run(); });
+}
+
+// ---------- Build grid ----------
+let currentSelection = { toneId: 'v', hueNum: 1 };
+
+// State for the three palette generators — declared up front so nothing
+// triggered during initial page load (default swatch click, placeAt, updateMunsell)
+// can ever reference them before they exist (that was causing a TDZ crash
+// that silently killed the rest of the script on load).
+const TONE_GROUPS = {
+  light: ['p','ltg','lt'],
+  vivid: ['b','s','v'],
+  muted: ['sf','d','g'],
+  dark:  ['dp','dkg','dk']
+};
+const OPPOSITE_GROUP = { light:'dark', dark:'light', vivid:'muted', muted:'vivid' };
+let toneRel = 'similar';
+let hueRel = 'similar';
+let scalePaletteSize = 5;
+let munsellHarmony = 'analogous';
+const grid = document.getElementById('toneGrid');
+
+// header row
+grid.appendChild(document.createElement('div'));
+HUES.forEach(hu=>{
+  const hd = document.createElement('div');
+  hd.className = 'hue-header';
+  hd.textContent = hu.num;
+  grid.appendChild(hd);
+});
+
+TONES.forEach(tone=>{
+  const label = document.createElement('div');
+  label.className = 'tone-label';
+  label.innerHTML = `<b>${tone.id}</b>${tone.en}`;
+  grid.appendChild(label);
+
+  HUES.forEach(hu=>{
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    const color = hsl(hu.angle, tone.s, tone.l);
+    sw.style.background = color;
+    sw.dataset.hex = hslToHex(hu.angle, tone.s, tone.l);
+    sw.dataset.toneId = tone.id;
+    sw.dataset.hueNum = hu.num;
+    sw.addEventListener('click', ()=> selectSwatch(sw, tone, hu, color));
+    grid.appendChild(sw);
+  });
+});
+
+// Achromatic row
+const achroRow = document.getElementById('achromaticRow');
+const achroLabel = document.createElement('div');
+achroLabel.className = 'tone-label';
+achroLabel.innerHTML = `<b>N</b>Achromatic`;
+achroRow.appendChild(achroLabel);
+GRAYS.forEach(g=>{
+  const sw = document.createElement('div');
+  sw.className = 'gray-swatch';
+  const color = hsl(0,0,g.l);
+  sw.style.background = color;
+  sw.dataset.hex = hslToHex(0,0,g.l);
+  sw.dataset.grayName = g.name;
+  sw.addEventListener('click', ()=>{
+    document.querySelectorAll('.swatch.selected,.gray-swatch.selected').forEach(s=>s.classList.remove('selected'));
+    sw.classList.add('selected');
+    currentSelection = { toneId: null, hueNum: null };
+    if(typeof generatePalette === 'function') generatePalette();
+    document.getElementById('bigSwatch').style.background = color;
+    document.getElementById('pccsCode').textContent = 'N-' + g.name;
+    document.getElementById('hexCode').textContent = hslToHex(0,0,g.l);
+    document.getElementById('toneName').innerHTML = 'Achromatic <span class="jp">無彩色</span>';
+    document.getElementById('hueName').textContent = g.name;
+    document.getElementById('toneDesc').textContent = 'No hue, no chroma — pure lightness, the neutral scale PCCS runs alongside every tone.';
+  });
+  achroRow.appendChild(sw);
+});
+
+function selectSwatch(sw, tone, hu, color){
+  document.querySelectorAll('.swatch.selected,.gray-swatch.selected').forEach(s=>s.classList.remove('selected'));
+  sw.classList.add('selected');
+  currentSelection = { toneId: tone.id, hueNum: hu.num };
+  if(typeof generatePalette === 'function') generatePalette();
+  document.getElementById('bigSwatch').style.background = color;
+  document.getElementById('pccsCode').textContent = `${tone.id}-${String(hu.num).padStart(2,'0')}`;
+  document.getElementById('hexCode').textContent = sw.dataset.hex;
+  document.getElementById('toneName').innerHTML = `${tone.en} <span class="jp">${tone.jp}</span>`;
+  document.getElementById('hueName').textContent = `Hue ${hu.num} \u00b7 ${hu.label}`;
+  document.getElementById('toneDesc').textContent = tone.desc;
+}
+
+// hex click to copy
+document.getElementById('hexCode').addEventListener('click', ()=>{
+  const val = document.getElementById('hexCode').textContent;
+  navigator.clipboard.writeText(val).then(()=>{
+    const msg = document.getElementById('copiedMsg');
+    msg.textContent = 'copied ' + val;
+    setTimeout(()=> msg.textContent='', 1400);
+  });
+});
+
+// default selection: vivid, hue 1
+document.querySelector('.swatch[data-tone-id="v"][data-hue-num="1"]').click();
+
+// Hex input: find the nearest swatch (chromatic or gray) by RGB distance and select it
+wireHexInput('hueToneHexInput', 'hueToneHexApply', 'hueToneHexError', (hex)=>{
+  let best = null, bestDist = Infinity;
+  document.querySelectorAll('.swatch, .gray-swatch').forEach(el=>{
+    const d = rgbDistSq(hex, el.dataset.hex);
+    if(d < bestDist){ bestDist = d; best = el; }
+  });
+  if(best) best.click();
+});
+
+// ---------- Palette Generator (PCCS's own generative framework) ----------
+function toneGroupOf(toneId){
+  return Object.keys(TONE_GROUPS).find(g => TONE_GROUPS[g].includes(toneId));
+}
+function wrapHue(n){
+  let h = ((n-1) % 24 + 24) % 24;
+  return h+1;
+}
+
+document.querySelectorAll('#toneRelRow .pill').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#toneRelRow .pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    toneRel = btn.dataset.val;
+  });
+});
+document.querySelectorAll('#hueRelRow .pill').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#hueRelRow .pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    hueRel = btn.dataset.val;
+  });
+});
+
+document.getElementById('generateBtn').addEventListener('click', generatePalette);
+
+function generatePalette(){
+  const out = document.getElementById('paletteOutput');
+  out.innerHTML = '';
+
+  if(!currentSelection.toneId){
+    out.innerHTML = '<div class="sub">Pick a chromatic (non-gray) swatch above first — palettes need a hue to build from.</div>';
+    return;
+  }
+
+  const baseTone = currentSelection.toneId;
+  const baseHue = currentSelection.hueNum;
+  const group = toneGroupOf(baseTone);
+  const toneList = toneRel === 'similar' ? TONE_GROUPS[group] : TONE_GROUPS[OPPOSITE_GROUP[group]];
+
+  // hue step offsets (each step = 15°); similar = analogous neighbors,
+  // contrasting = ~90-120° apart, complementary = ~180° opposite
+  const hueOffsets = hueRel === 'similar'      ? [-2,-1,1,2]
+                    : hueRel === 'contrasting' ? [-8,-6,6,8]
+                    :                            [11,12,13,1]; // complementary, with variety
+
+  const swatches = [{ toneId: baseTone, hueNum: baseHue, label: 'Base' }];
+  hueOffsets.forEach((off, i)=>{
+    swatches.push({
+      toneId: toneList[i % toneList.length],
+      hueNum: wrapHue(baseHue + off),
+      label: off === 0 ? 'Base' : (off > 0 ? `+${off*15}°` : `${off*15}°`)
+    });
+  });
+
+  swatches.forEach(sInfo=>{
+    const tone = TONES.find(t=>t.id===sInfo.toneId);
+    const hu = HUES.find(h=>h.num===sInfo.hueNum);
+    const hex = hslToHex(hu.angle, tone.s, tone.l);
+    const color = hsl(hu.angle, tone.s, tone.l);
+
+    const item = document.createElement('div');
+    item.className = 'palette-swatch';
+
+    const sw = document.createElement('div');
+    sw.className = 'sw';
+    sw.style.background = color;
+    sw.title = 'Click to copy ' + hex;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = `${sInfo.label} · ${tone.id}-${String(hu.num).padStart(2,'0')}`;
+
+    const cd = document.createElement('div');
+    cd.className = 'cd';
+    cd.textContent = hex;
+    cd.title = 'Click to copy';
+
+    sw.addEventListener('click', ()=> copyHex(cd, hex));
+    cd.addEventListener('click', ()=> copyHex(cd, hex));
+
+    item.appendChild(sw);
+    item.appendChild(lbl);
+    item.appendChild(cd);
+    out.appendChild(item);
+  });
+}
+
+generatePalette();
+
+// ---------- Image Scale (simplified Kobayashi-style) ----------
+const WORDS = [
+  {name:'Pretty',   x:30, y:22, hue:350, s:55, l:82, desc:'Light, high-key tones with a warm-leaning hue — soft and approachable.'},
+  {name:'Romantic', x:40, y:38, hue:330, s:45, l:78, desc:'Blushed pastels, gentle and sentimental.'},
+  {name:'Casual',   x:22, y:45, hue:40,  s:65, l:70, desc:'Warm, mid-brightness color with a relaxed, everyday ease.'},
+  {name:'Natural',  x:45, y:55, hue:90,  s:30, l:62, desc:'Muted earth and plant tones — unforced, calm.'},
+  {name:'Elegant',  x:65, y:35, hue:280, s:30, l:55, desc:'Cool, softened tones with restraint and polish.'},
+  {name:'Chic',     x:70, y:55, hue:250, s:20, l:38, desc:'Grayed, low-key color — sophisticated and understated.'},
+  {name:'Classic',  x:78, y:68, hue:220, s:35, l:32, desc:'Deep, steady cool tones — traditional and composed.'},
+  {name:'Dandy',    x:85, y:78, hue:200, s:40, l:26, desc:'Dark, cool, and dignified — a formal weight.'},
+  {name:'Formal',   x:80, y:85, hue:260, s:30, l:20, desc:'Near-black, cool and precise — ceremonial.'},
+  {name:'Clear',    x:50, y:10, hue:200, s:85, l:55, desc:'High-chroma, high-clarity — crisp and bright.'},
+  {name:'Cool-Casual', x:35, y:15, hue:150, s:60, l:60, desc:'Fresh, saturated, and energetic with a cool edge.'},
+  {name:'Dynamic',  x:18, y:12, hue:10,  s:90, l:48, desc:'Vivid, hot, and forceful — maximum visual energy.'},
+  {name:'Gorgeous', x:22, y:30, hue:20,  s:80, l:40, desc:'Deep, saturated warmth — opulent and rich.'},
+  {name:'Modern',   x:62, y:15, hue:210, s:75, l:45, desc:'Bold, cool, and high-contrast — sharp and current.'},
+
+  // warm & soft (bottom-left) — was sparse
+  {name:'Gentle',   x:15, y:62, hue:30,  s:32, l:76, desc:'Soft, warm neutrals — undemanding and easy on the eye.'},
+  {name:'Rustic',   x:28, y:75, hue:35,  s:42, l:56, desc:'Earthy, weathered warmth — handmade and unpolished.'},
+  {name:'Cozy',     x:38, y:85, hue:25,  s:38, l:66, desc:'Warm, muted, and enveloping — a well-worn comfort.'},
+  {name:'Tranquil', x:12, y:82, hue:55,  s:22, l:80, desc:'Hushed warm pastels — quiet and unhurried.'},
+
+  // cool & hard (top-right) — was sparse
+  {name:'Sharp',    x:88, y:20, hue:200, s:80, l:42, desc:'Cold, high-contrast, and exact — nothing softened.'},
+  {name:'Urban',    x:72, y:32, hue:215, s:52, l:36, desc:'Steely, saturated cool tones — metropolitan and current.'},
+  {name:'Sporty',   x:80, y:8,  hue:190, s:88, l:50, desc:'Bright, energetic cool tones — brisk and active.'},
+  {name:'Crisp',    x:58, y:26, hue:185, s:70, l:55, desc:'Clean, bracing cool color — refreshing and alert.'}
+];
+
+const pad = document.getElementById('pad');
+const padMarker = document.getElementById('padMarker');
+
+WORDS.forEach(w=>{
+  const el = document.createElement('div');
+  el.className='word';
+  el.textContent = w.name;
+  el.style.left = w.x+'%';
+  el.style.top = w.y+'%';
+  el.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    placeAt(w.x, w.y);
+  });
+  pad.appendChild(el);
+});
+
+function moveMarkerTo(x, y){
+  padMarker.style.left = x+'%';
+  padMarker.style.top = y+'%';
+}
+
+function nearestWord(x, y){
+  let best = null, bestDist = Infinity;
+  WORDS.forEach(w=>{
+    const d = Math.hypot(w.x-x, w.y-y);
+    if(d < bestDist){ bestDist = d; best = w; }
+  });
+  return {word: best, dist: bestDist};
+}
+
+// Inverse-distance weighting across every preset word: one continuous field,
+// so the color at a word's own coordinate IS that word's color, and points
+// between words blend smoothly with no seam or formula switch.
+function idwColorAt(x, y){
+  let weightSum = 0, vx = 0, vy = 0, sSum = 0, lSum = 0;
+  WORDS.forEach(w=>{
+    const d = Math.max(Math.hypot(w.x-x, w.y-y), 0.01);
+    const weight = 1 / Math.pow(d, 3);
+    weightSum += weight;
+    const rad = w.hue * Math.PI / 180;
+    vx += Math.cos(rad) * weight;   // circular mean for hue (it's an angle, not a line)
+    vy += Math.sin(rad) * weight;
+    sSum += w.s * weight;
+    lSum += w.l * weight;
+  });
+  let hue = Math.atan2(vy, vx) * 180 / Math.PI;
+  if(hue < 0) hue += 360;
+  return { hue, s: sSum/weightSum, l: lSum/weightSum };
+}
+
+function placeAt(x, y){
+  x = Math.max(0, Math.min(100, x));
+  y = Math.max(0, Math.min(100, y));
+  moveMarkerTo(x, y);
+
+  const {hue, s, l} = idwColorAt(x, y);
+  const {word, dist} = nearestWord(x, y);
+
+  document.querySelectorAll('.word').forEach(el=>el.classList.remove('active'));
+
+  let title, desc;
+  if(dist < 2){
+    title = word.name;
+    desc = word.desc;
+    const match = [...document.querySelectorAll('.word')].find(el=>el.textContent===word.name);
+    if(match) match.classList.add('active');
+  } else {
+    const warmth = x < 45 ? 'warm' : x > 55 ? 'cool' : 'balanced';
+    const hardness = y < 45 ? 'clear, high-contrast' : y > 55 ? 'soft, muted' : 'medium-strength';
+    title = `Between moods`;
+    desc = `A ${warmth} tone with a ${hardness} feel — blending toward "${word.name}".`;
+  }
+  renderScale(title, desc, hue, s, l);
+}
+
+let currentScaleColor = { hue: 0, s: 50, l: 50 };
+
+function renderScale(title, desc, hue, s, l){
+  currentScaleColor = { hue, s, l };
+  document.getElementById('wordTitle').textContent = title;
+  document.getElementById('wordDesc').textContent = desc;
+
+  const mainColor = hsl(hue, s, l);
+  const mainHex = hslToHex(hue, s, l);
+  document.getElementById('scaleSwatch').style.background = mainColor;
+  document.getElementById('scaleHex').textContent = mainHex;
+
+  const mini = document.getElementById('miniSwatches');
+  mini.innerHTML = '';
+  const variants = [
+    { label: 'Base',   s: s,                          l: l },
+    { label: 'Softer',  s: Math.max(s-25,8),           l: Math.min(l+18,92) },
+    { label: 'Deeper',  s: Math.min(s+15,98),          l: Math.max(l-18,10) }
+  ];
+  variants.forEach(v=>{
+    const item = document.createElement('div');
+    item.className = 'mini-swatch-item';
+
+    const sw = document.createElement('div');
+    sw.className='mini-swatch';
+    sw.style.background = hsl(hue, v.s, v.l);
+    const hex = hslToHex(hue, v.s, v.l);
+    sw.title = 'Click to copy ' + hex;
+    sw.addEventListener('click', ()=> copyHex(hexLabel, hex));
+
+    const label = document.createElement('div');
+    label.className = 'mini-label';
+    label.textContent = v.label;
+
+    const hexLabel = document.createElement('div');
+    hexLabel.className = 'mini-hex';
+    hexLabel.textContent = hex;
+    hexLabel.title = 'Click to copy';
+    hexLabel.addEventListener('click', ()=> copyHex(hexLabel, hex));
+
+    item.appendChild(sw);
+    item.appendChild(label);
+    item.appendChild(hexLabel);
+    mini.appendChild(item);
+  });
+
+  if(typeof generateScalePalette === 'function') generateScalePalette();
+}
+
+function padCoordsFromEvent(e){
+  const rect = pad.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: ((clientX - rect.left) / rect.width) * 100,
+    y: ((clientY - rect.top) / rect.height) * 100
+  };
+}
+
+let dragging = false;
+pad.addEventListener('pointerdown', (e)=>{
+  dragging = true;
+  pad.setPointerCapture(e.pointerId);
+  const {x,y} = padCoordsFromEvent(e);
+  placeAt(x,y);
+});
+pad.addEventListener('pointermove', (e)=>{
+  if(!dragging) return;
+  const {x,y} = padCoordsFromEvent(e);
+  placeAt(x,y);
+});
+pad.addEventListener('pointerup', ()=> dragging = false);
+pad.addEventListener('pointerleave', ()=> dragging = false);
+
+document.getElementById('scaleHex').addEventListener('click', ()=>{
+  const val = document.getElementById('scaleHex').textContent;
+  navigator.clipboard.writeText(val).then(()=>{
+    const msg = document.getElementById('scaleCopied');
+    msg.textContent = 'copied ' + val;
+    setTimeout(()=> msg.textContent='', 1400);
+  });
+});
+
+placeAt(WORDS[0].x, WORDS[0].y);
+
+// Hex input: sample the pad's continuous color field and jump to the closest point
+wireHexInput('scaleHexInput', 'scaleHexApply', 'scaleHexError', (hex)=>{
+  let bestX = 50, bestY = 50, bestDist = Infinity;
+  for(let x=0; x<=100; x+=2){
+    for(let y=0; y<=100; y+=2){
+      const c = idwColorAt(x, y);
+      const candidateHex = hslToHex(c.hue, c.s, c.l);
+      const d = rgbDistSq(hex, candidateHex);
+      if(d < bestDist){ bestDist = d; bestX = x; bestY = y; }
+    }
+  }
+  placeAt(bestX, bestY);
+});
+
+// Palette generator: keep the current position's saturation/lightness "feel",
+// spread evenly-spaced hues around it — Kobayashi's technique of expressing
+// one image position across multiple hues.
+document.querySelectorAll('#scaleSizeRow .pill').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#scaleSizeRow .pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    scalePaletteSize = +btn.dataset.val;
+    generateScalePalette();
+  });
+});
+document.getElementById('scaleGenerateBtn').addEventListener('click', generateScalePalette);
+
+function generateScalePalette(){
+  const out = document.getElementById('scalePaletteOutput');
+  out.innerHTML = '';
+  const { hue, s, l } = currentScaleColor;
+  const step = 360 / scalePaletteSize;
+
+  for(let i=0; i<scalePaletteSize; i++){
+    const h = (hue + i*step) % 360;
+    const hex = hslToHex(h, s, l);
+    const color = hsl(h, s, l);
+
+    const item = document.createElement('div');
+    item.className = 'palette-swatch';
+
+    const sw = document.createElement('div');
+    sw.className = 'sw';
+    sw.style.background = color;
+    sw.title = 'Click to copy ' + hex;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = i===0 ? 'Base' : `+${Math.round(i*step)}°`;
+
+    const cd = document.createElement('div');
+    cd.className = 'cd';
+    cd.textContent = hex;
+    cd.title = 'Click to copy';
+
+    sw.addEventListener('click', ()=> copyHex(cd, hex));
+    cd.addEventListener('click', ()=> copyHex(cd, hex));
+
+    item.appendChild(sw);
+    item.appendChild(lbl);
+    item.appendChild(cd);
+    out.appendChild(item);
+  }
+}
+
+// ---------- Munsell system ----------
+const MUNSELL_FAMILIES = ['R','YR','Y','GY','G','BG','B','PB','P','RP'];
+const MUNSELL_HUES = []; // 40 steps: 2.5, 5, 7.5, 10 within each of the 10 families
+MUNSELL_FAMILIES.forEach((fam, famIdx)=>{
+  [2.5, 5, 7.5, 10].forEach((step, stepIdx)=>{
+    MUNSELL_HUES.push({
+      label: (step===10 ? '10' : step) + fam,
+      angle: (famIdx*4 + stepIdx) * 9 // 40 steps around 360deg
+    });
+  });
+});
+
+const hueSlider = document.getElementById('hueSlider');
+const valueSlider = document.getElementById('valueSlider');
+const chromaSlider = document.getElementById('chromaSlider');
+const munsellSphere = document.getElementById('munsellSphere');
+const hueWheel = document.getElementById('hueWheel');
+const hueWheelMarker = document.getElementById('hueWheelMarker');
+
+function updateWheelMarker(){
+  const hu = MUNSELL_HUES[+hueSlider.value];
+  const rad = hu.angle * Math.PI / 180;
+  const cx = 75, cy = 75, r = 62; // matches the 150px wheel
+  hueWheelMarker.style.left = (cx + r*Math.cos(rad)) + 'px';
+  hueWheelMarker.style.top  = (cy + r*Math.sin(rad)) + 'px';
+}
+
+function updateMunsell(){
+  const hu = MUNSELL_HUES[+hueSlider.value];
+  const val = +valueSlider.value;
+  const chroma = +chromaSlider.value;
+
+  const l = val * 10; // 0 (black) -> 100 (white), linear approximation
+  const s = chroma === 0 ? 0 : Math.min(100, (chroma/16) * 100);
+  const color = hsl(hu.angle, s, l);
+  const hex = hslToHex(hu.angle, s, l);
+
+  document.getElementById('hueValLabel').textContent = hu.label;
+  document.getElementById('valValLabel').textContent = val;
+  document.getElementById('chromaValLabel').textContent = chroma;
+  document.getElementById('munsellSwatch').style.background = color;
+  document.getElementById('munsellHex').textContent = hex;
+  document.getElementById('munsellCode').textContent = `${hu.label} ${val}/${chroma}`;
+  munsellSphere.setAttribute('fill', chroma===0 ? hsl(0,0,l) : color);
+  updateWheelMarker();
+
+  let desc;
+  if(chroma===0){
+    desc = `Zero chroma — a neutral gray sitting right on the value pole, no hue at all.`;
+  } else if(val>=8){
+    desc = `High value, ${chroma>=10?'high':'moderate'} chroma — a light, ${chroma>=10?'vivid':'clear'} ${hu.label}.`;
+  } else if(val<=3){
+    desc = `Low value, ${chroma>=10?'high':'moderate'} chroma — a dark, ${chroma>=10?'saturated':'muted'} ${hu.label}.`;
+  } else {
+    desc = `Mid value with ${chroma>=12?'high':chroma>=6?'moderate':'low'} chroma — Munsell notation reads Hue, then Value over Chroma.`;
+  }
+  document.getElementById('munsellDesc').textContent = desc;
+  if(typeof generateMunsellPalette === 'function') generateMunsellPalette();
+}
+
+// Hue wheel: click or drag directly on the ring to pick a hue
+function pickHueFromWheel(clientX, clientY){
+  const rect = hueWheel.getBoundingClientRect();
+  const cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  let angle = Math.atan2(clientY - cy, clientX - cx) * 180 / Math.PI;
+  if(angle < 0) angle += 360;
+
+  let bestIdx = 0, bestDist = Infinity;
+  MUNSELL_HUES.forEach((hu, i)=>{
+    let d = Math.abs(hu.angle - angle);
+    d = Math.min(d, 360 - d);
+    if(d < bestDist){ bestDist = d; bestIdx = i; }
+  });
+  hueSlider.value = bestIdx;
+  updateMunsell();
+}
+let wheelDragging = false;
+hueWheel.addEventListener('pointerdown', e=>{
+  wheelDragging = true;
+  hueWheel.setPointerCapture(e.pointerId);
+  pickHueFromWheel(e.clientX, e.clientY);
+});
+hueWheel.addEventListener('pointermove', e=>{
+  if(!wheelDragging) return;
+  pickHueFromWheel(e.clientX, e.clientY);
+});
+hueWheel.addEventListener('pointerup', ()=> wheelDragging = false);
+
+[hueSlider, valueSlider, chromaSlider].forEach(s=> s.addEventListener('input', updateMunsell));
+document.getElementById('munsellHex').addEventListener('click', ()=>{
+  const val = document.getElementById('munsellHex').textContent;
+  navigator.clipboard.writeText(val).then(()=>{
+    const msg = document.getElementById('munsellCopied');
+    msg.textContent = 'copied ' + val;
+    setTimeout(()=> msg.textContent='', 1400);
+  });
+});
+updateMunsell();
+
+// Hex input: convert to h/s/l, then map to the nearest hue step, value, and chroma
+wireHexInput('munsellHexInput', 'munsellHexApply', 'munsellHexError', (hex)=>{
+  const {h, s, l} = hexToHslObj(hex);
+
+  let bestIdx = 0, bestDist = Infinity;
+  MUNSELL_HUES.forEach((hu, i)=>{
+    let d = Math.abs(hu.angle - h);
+    d = Math.min(d, 360-d); // circular distance
+    if(d < bestDist){ bestDist = d; bestIdx = i; }
+  });
+
+  const value = Math.max(0, Math.min(10, Math.round((l/10)*2)/2));
+  const chroma = Math.max(0, Math.min(16, Math.round((s/100)*16)));
+
+  hueSlider.value = bestIdx;
+  valueSlider.value = value;
+  chromaSlider.value = chroma;
+  updateMunsell();
+});
+
+// Harmony palette generator: classic color-wheel relationships computed
+// on Munsell's 40-step hue circle, from the currently selected Hue/Value/Chroma.
+function wrapMunsellIdx(n){ return ((n % 40) + 40) % 40; }
+function munsellSwatch(hueIdx, value, chroma){
+  const hu = MUNSELL_HUES[hueIdx];
+  const l = value * 10;
+  const s = chroma === 0 ? 0 : Math.min(100, (chroma/16) * 100);
+  return {
+    hex: hslToHex(hu.angle, s, l),
+    color: hsl(hu.angle, s, l),
+    code: `${hu.label} ${value}/${chroma}`
+  };
+}
+
+document.querySelectorAll('#munsellHarmonyRow .pill').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#munsellHarmonyRow .pill').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    munsellHarmony = btn.dataset.val;
+    generateMunsellPalette();
+  });
+});
+document.getElementById('munsellGenerateBtn').addEventListener('click', generateMunsellPalette);
+
+function generateMunsellPalette(){
+  const out = document.getElementById('munsellPaletteOutput');
+  out.innerHTML = '';
+
+  const baseIdx = +hueSlider.value;
+  const baseVal = +valueSlider.value;
+  const baseChroma = +chromaSlider.value;
+
+  let combos; // each: {idx, value, chroma, label}
+  if(munsellHarmony === 'monochrome'){
+    combos = [
+      { idx: baseIdx, value: baseVal, chroma: baseChroma, label: 'Base' },
+      { idx: baseIdx, value: Math.min(10, baseVal+2.5), chroma: baseChroma, label: 'Tint' },
+      { idx: baseIdx, value: Math.max(0, baseVal-2.5), chroma: baseChroma, label: 'Shade' },
+      { idx: baseIdx, value: Math.min(10, baseVal+1), chroma: Math.max(0, baseChroma-6), label: 'Muted light' },
+      { idx: baseIdx, value: Math.max(0, baseVal-1), chroma: Math.min(16, baseChroma+2), label: 'Deep accent' }
+    ];
+  } else {
+    const offsets = munsellHarmony === 'analogous'     ? [0, -4, -2, 2, 4]
+                  : munsellHarmony === 'complementary' ? [0, 20, 18, 22, 2]
+                  :                                       [0, 13, 14, -13, -14]; // triadic
+    combos = offsets.map((off,i)=>({
+      idx: wrapMunsellIdx(baseIdx + off),
+      value: baseVal,
+      chroma: baseChroma,
+      label: i===0 ? 'Base' : `${off>0?'+':''}${Math.round(off*9)}°`
+    }));
+  }
+
+  combos.forEach(c=>{
+    const value = Math.max(0, Math.min(10, c.value));
+    const chroma = Math.max(0, Math.min(16, c.chroma));
+    const {hex, color, code} = munsellSwatch(c.idx, value, chroma);
+
+    const item = document.createElement('div');
+    item.className = 'palette-swatch';
+
+    const sw = document.createElement('div');
+    sw.className = 'sw';
+    sw.style.background = color;
+    sw.title = 'Click to copy ' + hex;
+
+    const lbl = document.createElement('div');
+    lbl.className = 'lbl';
+    lbl.textContent = `${c.label} · ${code}`;
+
+    const cd = document.createElement('div');
+    cd.className = 'cd';
+    cd.textContent = hex;
+    cd.title = 'Click to copy';
+
+    sw.addEventListener('click', ()=> copyHex(cd, hex));
+    cd.addEventListener('click', ()=> copyHex(cd, hex));
+
+    item.appendChild(sw);
+    item.appendChild(lbl);
+    item.appendChild(cd);
+    out.appendChild(item);
+  });
+}
+generateMunsellPalette();
+</script>
+</body>
+</html>
